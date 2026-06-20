@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Timelines — Every story has two sides</title>
+<style>
+:root {
+  --ink:        #1c1c1e;
+  --ink-soft:   #555;
+  --bg:         #f5f4f0;
+  --paper:      #ffffff;
+  --rule:       #dedad3;
+  --pos:        #1a7a4a;   /* green — positive */
+  --pos-bg:     #edf7f1;
+  --neg:        #b83232;   /* red — negative */
+  --neg-bg:     #fdf0f0;
+  --axis:       #c8c4bc;
+  --accent:     #2a5298;
+  --dot-origin: #1c1c1e;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; scroll-behavior: smooth; }
+body {
+  font-family: 'Georgia', serif;
+  background: var(--bg);
+  color: var(--ink);
+  min-height: 100vh;
+}
+
+/* ── Nav ── */
+nav {
+  background: var(--paper);
+  border-bottom: 1px solid var(--rule);
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1.5rem;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.brand {
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.brand em { color: var(--pos); font-style: normal; }
+.brand span { color: var(--neg); }
+.btn {
+  font-family: inherit;
+  font-size: 0.8125rem;
+  padding: 6px 14px;
+  border-radius: 4px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+.btn:hover { background: var(--bg); }
+.btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.btn-primary:hover { background: #1e3f7a; }
+
+/* ── Page wrapper ── */
+.page { max-width: 900px; margin: 0 auto; padding: 0 1.5rem; }
+
+/* ── Hero ── */
+.hero {
+  padding: 2.5rem 0 2rem;
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 2rem;
+}
+.hero-eyebrow {
+  font-family: Arial, sans-serif;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  margin-bottom: 0.5rem;
+}
+.hero h1 {
+  font-size: 1.9rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  margin-bottom: 0.5rem;
+}
+.hero p { font-size: 0.9375rem; color: var(--ink-soft); line-height: 1.6; margin-bottom: 1.2rem; max-width: 500px; }
+.legend {
+  display: flex;
+  gap: 1.5rem;
+  margin-bottom: 1.2rem;
+  font-family: Arial, sans-serif;
+  font-size: 0.8125rem;
+}
+.legend-item { display: flex; align-items: center; gap: 6px; }
+.legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+.ld-pos { background: var(--pos); }
+.ld-neg { background: var(--neg); }
+.hero-search { display: flex; gap: 8px; max-width: 440px; }
+.hero-search input {
+  flex: 1;
+  font-family: inherit;
+  font-size: 0.9375rem;
+  padding: 8px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--paper);
+  outline: none;
+}
+.hero-search input:focus { border-color: var(--accent); }
+
+/* ── Card grid ── */
+.section-label {
+  font-family: Arial, sans-serif;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 0.85rem;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 0.875rem;
+  margin-bottom: 3rem;
+}
+.card {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  padding: 1rem 1.15rem;
+  cursor: pointer;
+  transition: box-shadow 0.15s, border-color 0.15s;
+}
+.card:hover { box-shadow: 0 2px 14px rgba(0,0,0,0.08); border-color: #bbb; }
+.card-tag {
+  font-family: Arial, sans-serif;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 0.3rem;
+}
+.card h3 { font-size: 0.9375rem; margin-bottom: 0.25rem; }
+.card p { font-size: 0.8125rem; color: var(--ink-soft); line-height: 1.5; margin-bottom: 0.5rem; }
+.card-meta { font-family: Arial, sans-serif; font-size: 0.72rem; color: #aaa; }
+.pill-row { display: flex; gap: 6px; margin-bottom: 0.5rem; flex-wrap: wrap; }
+.pill {
+  font-family: Arial, sans-serif;
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 20px;
+}
+.pill-pos { background: var(--pos-bg); color: var(--pos); }
+.pill-neg { background: var(--neg-bg); color: var(--neg); }
+
+/* ── Timeline view ── */
+#timeline-view { display: none; }
+.back-btn {
+  font-family: Arial, sans-serif;
+  font-size: 0.8125rem;
+  color: var(--accent);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  margin: 1.5rem 0 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.back-btn:hover { text-decoration: underline; }
+.tl-header {
+  margin-bottom: 2.5rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--rule);
+}
+.tl-header .card-tag { font-size: 0.72rem; margin-bottom: 0.4rem; }
+.tl-header h1 { font-size: 1.6rem; margin-bottom: 0.4rem; }
+.tl-header p { font-size: 0.9375rem; color: var(--ink-soft); }
+.tl-header .card-meta { margin-top: 0.6rem; }
+
+/* ── Dual-axis timeline ── */
+.dual-timeline {
+  position: relative;
+  /* entries stack top to bottom; oldest at bottom */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-bottom: 3rem;
+  gap: 0;
+}
+
+/* The central vertical line */
+.dual-timeline::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 2px;
+  background: var(--axis);
+  z-index: 0;
+}
+
+/* Origin dot at the very bottom */
+.origin-dot {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--dot-origin);
+  border: 3px solid var(--bg);
+  box-shadow: 0 0 0 2px var(--dot-origin);
+  z-index: 2;
+}
+
+/* Each row in the timeline */
+.tl-row {
+  display: grid;
+  grid-template-columns: 1fr 64px 1fr;
+  width: 100%;
+  position: relative;
+  z-index: 1;
+  min-height: 56px;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+/* Center column: year label + dot */
+.tl-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  z-index: 2;
+  gap: 3px;
+}
+.tl-center-year {
+  font-family: Arial, sans-serif;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+  text-align: center;
+  white-space: nowrap;
+}
+.tl-center-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--bg);
+  flex-shrink: 0;
+}
+.dot-pos { background: var(--pos); box-shadow: 0 0 0 1px var(--pos); }
+.dot-neg { background: var(--neg); box-shadow: 0 0 0 1px var(--neg); }
+.dot-neutral { background: var(--axis); box-shadow: 0 0 0 1px var(--axis); }
+
+/* Event cards on left / right */
+.tl-left, .tl-right {
+  padding: 10px 14px;
+  border-radius: 6px;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--ink);
+  position: relative;
+}
+.tl-left {
+  background: var(--neg-bg);
+  border: 1px solid #f0d4d4;
+  text-align: right;
+  margin-right: 8px;
+}
+.tl-right {
+  background: var(--pos-bg);
+  border: 1px solid #c8e8d5;
+  text-align: left;
+  margin-left: 8px;
+}
+.tl-empty { /* placeholder when one side is blank */ }
+.tl-event-title {
+  font-weight: 700;
+  font-size: 0.8125rem;
+  margin-bottom: 2px;
+  display: block;
+}
+.tl-event-title.neg { color: var(--neg); }
+.tl-event-title.pos { color: var(--pos); }
+
+/* Column headers */
+.tl-col-headers {
+  display: grid;
+  grid-template-columns: 1fr 64px 1fr;
+  width: 100%;
+  margin-bottom: 1rem;
+  font-family: Arial, sans-serif;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.tl-col-headers .neg-head { color: var(--neg); text-align: right; padding-right: 14px; }
+.tl-col-headers .pos-head { color: var(--pos); text-align: left; padding-left: 14px; }
+
+/* ── Modal ── */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.45);
+  z-index: 200;
+  align-items: center;
+  justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--paper);
+  border-radius: 8px;
+  padding: 2rem;
+  width: 100%;
+  max-width: 600px;
+  max-height: 92vh;
+  overflow-y: auto;
+  margin: 1rem;
+}
+.modal h2 { margin-bottom: 1.25rem; font-size: 1.15rem; }
+.field { margin-bottom: 1rem; }
+.field label {
+  display: block;
+  font-family: Arial, sans-serif;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  margin-bottom: 0.3rem;
+}
+.field input, .field textarea, .field select {
+  width: 100%;
+  font-family: inherit;
+  font-size: 0.9rem;
+  padding: 7px 11px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--ink);
+  outline: none;
+}
+.field input:focus, .field textarea:focus, .field select:focus { border-color: var(--accent); background: var(--paper); }
+.field textarea { resize: vertical; min-height: 60px; }
+
+/* Entry builder table */
+.entries-table { width: 100%; border-collapse: collapse; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; margin-bottom: 0.6rem; }
+.entries-table th {
+  font-family: Arial, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  padding: 6px 10px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+}
+.entries-table th.neg-th { color: var(--neg); }
+.entries-table th.pos-th { color: var(--pos); }
+.entries-table td { border-bottom: 1px solid var(--rule); padding: 0; }
+.entries-table tr:last-child td { border-bottom: none; }
+.entries-table input {
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  font-size: 0.84rem;
+  padding: 7px 10px;
+  width: 100%;
+}
+.entries-table input:focus { background: #fafafa; }
+.td-neg input { border-right: 1px solid var(--rule); }
+.td-year input { border-right: 1px solid var(--rule); font-weight: 700; color: var(--ink-soft); width: 80px; }
+.td-del button {
+  border: none; background: none; color: #ccc; cursor: pointer;
+  padding: 0 8px; font-size: 1rem; width: 32px; height: 100%; display: flex; align-items: center; justify-content: center;
+}
+.td-del button:hover { color: var(--neg); }
+.add-entry-btn {
+  font-family: Arial, sans-serif;
+  font-size: 0.8125rem;
+  color: var(--accent);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  margin-bottom: 1.25rem;
+}
+.add-entry-btn:hover { text-decoration: underline; }
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+/* ── Footer ── */
+footer {
+  border-top: 1px solid var(--rule);
+  padding: 1.2rem 0 2rem;
+  margin-top: 2rem;
+  font-family: Arial, sans-serif;
+  font-size: 0.78rem;
+  color: #bbb;
+  text-align: center;
+}
+
+/* ── Mobile ── */
+@media (max-width: 600px) {
+  .tl-row { grid-template-columns: 1fr 48px 1fr; }
+  .tl-left, .tl-right { padding: 7px 9px; font-size: 0.75rem; }
+  .tl-center-year { font-size: 0.62rem; }
+  .hero h1 { font-size: 1.5rem; }
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="brand" onclick="showHome()">
+    ◈ <em>Time</em><span>lines</span>
+  </div>
+  <button class="btn btn-primary" onclick="openModal()">+ New timeline</button>
+</nav>
+
+<!-- HOME -->
+<div id="home-view">
+  <div class="page">
+    <div class="hero">
+      <div class="hero-eyebrow">Open · Community · Balanced</div>
+      <h1>Every story has two sides.</h1>
+      <p>Timelines that show the full picture — milestones and setbacks, side by side.</p>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot ld-pos"></div><span style="color:var(--pos);font-weight:600">Positive</span> — right side</div>
+        <div class="legend-item"><div class="legend-dot ld-neg"></div><span style="color:var(--neg);font-weight:600">Negative</span> — left side</div>
+      </div>
+      <div class="hero-search">
+        <input id="search-input" type="text" placeholder="Search timelines…" oninput="filterCards()" />
+        <button class="btn btn-primary" onclick="filterCards()">Search</button>
+      </div>
+    </div>
+
+    <div class="section-label">Browse timelines</div>
+    <div class="grid" id="card-grid"></div>
+  </div>
+</div>
+
+<!-- TIMELINE VIEW -->
+<div id="timeline-view">
+  <div class="page">
+    <button class="back-btn" onclick="showHome()">← All timelines</button>
+    <div class="tl-header">
+      <div class="card-tag" id="tl-tag"></div>
+      <h1 id="tl-title"></h1>
+      <p id="tl-desc"></p>
+      <div class="card-meta" id="tl-meta"></div>
+    </div>
+
+    <div class="tl-col-headers">
+      <div class="neg-head">← Negative</div>
+      <div></div>
+      <div class="pos-head">Positive →</div>
+    </div>
+
+    <div class="dual-timeline" id="dual-timeline">
+      <div class="origin-dot"></div>
+    </div>
+  </div>
+</div>
+
+<!-- CREATE MODAL -->
+<div class="modal-overlay" id="modal" onclick="closeModalOutside(event)">
+  <div class="modal">
+    <h2>New timeline</h2>
+    <div class="field">
+      <label>Title</label>
+      <input id="f-title" type="text" placeholder="e.g. Elon Musk, Brazil, My Career…" />
+    </div>
+    <div class="field">
+      <label>Category</label>
+      <select id="f-cat">
+        <option>Person</option>
+        <option>Country</option>
+        <option>Company</option>
+        <option>Event</option>
+        <option>Place</option>
+        <option>Personal</option>
+        <option>Other</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Short description</label>
+      <textarea id="f-desc" placeholder="One sentence about this timeline…"></textarea>
+    </div>
+    <div class="field">
+      <label>Events <span style="font-weight:400;color:#aaa">(leave a side blank if an event is one-sided)</span></label>
+      <table class="entries-table">
+        <thead>
+          <tr>
+            <th class="neg-th">Negative event</th>
+            <th style="width:80px">Year</th>
+            <th class="pos-th">Positive event</th>
+            <th style="width:32px"></th>
+          </tr>
+        </thead>
+        <tbody id="entries-body"></tbody>
+      </table>
+      <button class="add-entry-btn" onclick="addEntryRow()">+ Add row</button>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveTimeline()">Publish timeline</button>
+    </div>
+  </div>
+</div>
+
+<footer>Timelines — open knowledge, both sides of every story.</footer>
+
+<script>
+// ── Data ──────────────────────────────────────────────────
+const seed = [
+  {
+    id: 1, title: "Nelson Mandela", tag: "Person",
+    desc: "From imprisonment to the presidency — triumph and tragedy in equal measure.",
+    author: "community",
+    entries: [
+      { year: "1918", pos: "Born in Mvezo; raised in the royal household of the Thembu clan.", neg: "" },
+      { year: "1944", pos: "Co-founds the ANC Youth League, galvanising a new generation of activists.", neg: "" },
+      { year: "1956", pos: "", neg: "Charged with high treason alongside 155 activists." },
+      { year: "1964", pos: "", neg: "Sentenced to life imprisonment. Begins 27 years on Robben Island." },
+      { year: "1985", pos: "", neg: "Government offers conditional release; Mandela refuses from prison." },
+      { year: "1990", pos: "Released on 11 February after international pressure forces de Klerk's hand.", neg: "" },
+      { year: "1993", pos: "Awarded the Nobel Peace Prize jointly with F.W. de Klerk.", neg: "" },
+      { year: "1994", pos: "Elected South Africa's first Black president in its first fully democratic election.", neg: "" },
+      { year: "1996", pos: "Signs the new post-apartheid Constitution into law.", neg: "" },
+      { year: "2013", pos: "", neg: "Dies peacefully at home in Johannesburg, aged 95." },
+    ]
+  },
+  {
+    id: 2, title: "The Internet", tag: "Event",
+    desc: "From a Pentagon experiment to the nervous system of civilisation.",
+    author: "community",
+    entries: [
+      { year: "1969", pos: "ARPANET transmits its first message, connecting UCLA and Stanford.", neg: "" },
+      { year: "1971", pos: "First email sent; the @ symbol chosen as address separator.", neg: "" },
+      { year: "1988", pos: "", neg: "First major internet worm (Morris Worm) infects thousands of machines." },
+      { year: "1991", pos: "Tim Berners-Lee publishes the first website, opening the Web to the world.", neg: "" },
+      { year: "1998", pos: "Google launches, making information findable for everyone.", neg: "" },
+      { year: "2001", pos: "", neg: "Dot-com bubble bursts; hundreds of billions in value erased overnight." },
+      { year: "2004", pos: "Facebook launches; social media transforms human connection.", neg: "Privacy and misinformation concerns begin to compound." },
+      { year: "2007", pos: "The iPhone ships the internet into every pocket.", neg: "" },
+      { year: "2013", pos: "", neg: "Snowden revelations expose mass government surveillance through internet infrastructure." },
+      { year: "2023", pos: "Generative AI breakthroughs democratise creativity and knowledge.", neg: "Deepfakes and AI-driven misinformation reach unprecedented scale." },
+    ]
+  },
+  {
+    id: 3, title: "Japan", tag: "Country",
+    desc: "Centuries of isolation, modernisation, catastrophe, and quiet reinvention.",
+    author: "community",
+    entries: [
+      { year: "710",  pos: "Nara established as Japan's first permanent capital; Buddhism flourishes.", neg: "" },
+      { year: "1603", pos: "Tokugawa shogunate brings 250 years of peace and cultural refinement.", neg: "" },
+      { year: "1868", pos: "Meiji Restoration: rapid modernisation catapults Japan into the industrial age.", neg: "" },
+      { year: "1923", pos: "", neg: "Great Kantō Earthquake kills over 100,000; Tokyo devastated." },
+      { year: "1945", pos: "", neg: "Atomic bombings of Hiroshima and Nagasaki; Japan surrenders, ending WWII." },
+      { year: "1964", pos: "Tokyo Olympics and Shinkansen bullet train showcase Japan's recovery.", neg: "" },
+      { year: "1989", pos: "Japan becomes world's second largest economy.", neg: "" },
+      { year: "1991", pos: "", neg: "Asset-price bubble collapses; the 'Lost Decade' of economic stagnation begins." },
+      { year: "2011", pos: "", neg: "Magnitude-9.0 earthquake triggers tsunami; Fukushima nuclear disaster unfolds." },
+      { year: "2021", pos: "Tokyo hosts the Olympics, a symbol of resilience despite the pandemic.", neg: "" },
+    ]
+  },
+  {
+    id: 4, title: "Marie Curie", tag: "Person",
+    desc: "Two Nobel Prizes, two elements, and a lifetime of barriers broken — and paid for.",
+    author: "community",
+    entries: [
+      { year: "1867", pos: "Born Maria Skłodowska in Warsaw.", neg: "" },
+      { year: "1891", pos: "Moves to Paris; earns degrees in physics and mathematics from the Sorbonne.", neg: "Faces persistent discrimination as a woman in science." },
+      { year: "1898", pos: "Discovers polonium and radium alongside Pierre Curie.", neg: "" },
+      { year: "1903", pos: "First woman to win a Nobel Prize — in Physics.", neg: "Initially excluded from the Nobel announcement; Pierre had to insist she be named." },
+      { year: "1906", pos: "Becomes the Sorbonne's first female professor after Pierre's death.", neg: "Pierre killed by a horse-drawn cart; she is devastated." },
+      { year: "1911", pos: "Wins a second Nobel Prize in Chemistry — the only person ever to win in two sciences.", neg: "French Academy of Sciences refuses her membership on grounds of gender." },
+      { year: "1934", pos: "", neg: "Dies of aplastic anaemia caused by decades of radiation exposure." },
+    ]
+  }
+];
+
+let timelines = [...seed];
+let filtered  = [...seed];
+
+// ── Render cards ──────────────────────────────────────────
+function renderCards(list) {
+  const grid = document.getElementById('card-grid');
+  if (!list.length) {
+    grid.innerHTML = '<p style="color:#999;font-size:.875rem;grid-column:1/-1">No timelines found. Create the first one!</p>';
+    return;
+  }
+  grid.innerHTML = list.map(t => {
+    const pos = t.entries.filter(e => e.pos).length;
+    const neg = t.entries.filter(e => e.neg).length;
+    return `
+    <div class="card" onclick="openTimeline(${t.id})">
+      <div class="card-tag">${t.tag}</div>
+      <h3>${t.title}</h3>
+      <p>${t.desc}</p>
+      <div class="pill-row">
+        <span class="pill pill-pos">▲ ${pos} positive</span>
+        <span class="pill pill-neg">▼ ${neg} negative</span>
+      </div>
+      <div class="card-meta">by ${t.author}</div>
+    </div>`;
+  }).join('');
+}
+
+function filterCards() {
+  const q = document.getElementById('search-input').value.toLowerCase();
+  filtered = q ? timelines.filter(t =>
+    t.title.toLowerCase().includes(q) ||
+    t.tag.toLowerCase().includes(q) ||
+    t.desc.toLowerCase().includes(q)
+  ) : [...timelines];
+  renderCards(filtered);
+}
+
+// ── Open timeline ─────────────────────────────────────────
+function openTimeline(id) {
+  const t = timelines.find(x => x.id === id);
+  if (!t) return;
+
+  document.getElementById('tl-tag').textContent   = t.tag;
+  document.getElementById('tl-title').textContent = t.title;
+  document.getElementById('tl-desc').textContent  = t.desc;
+  const pos = t.entries.filter(e => e.pos).length;
+  const neg = t.entries.filter(e => e.neg).length;
+  document.getElementById('tl-meta').textContent  = `${t.entries.length} events · ${pos} positive · ${neg} negative · by ${t.author}`;
+
+  // Build dual-axis rows — entries shown oldest→newest top to bottom
+  // We reverse so oldest is at bottom (near origin dot)
+  const ordered = [...t.entries]; // oldest first visually = top of list (scrolls down to origin)
+  // Actually: newest at top, oldest at bottom (near origin dot)
+  const reversed = [...t.entries].reverse();
+
+  const container = document.getElementById('dual-timeline');
+  container.innerHTML = '<div class="origin-dot"></div>';
+
+  reversed.forEach(e => {
+    const hasPos = e.pos && e.pos.trim();
+    const hasNeg = e.neg && e.neg.trim();
+    const dotClass = hasPos && hasNeg ? 'dot-neutral' : hasPos ? 'dot-pos' : 'dot-neg';
+
+    const leftHTML = hasNeg
+      ? `<div class="tl-left"><span class="tl-event-title neg">✕ ${e.year}</span>${e.neg}</div>`
+      : `<div></div>`;
+
+    const rightHTML = hasPos
+      ? `<div class="tl-right"><span class="tl-event-title pos">✓ ${e.year}</span>${e.pos}</div>`
+      : `<div></div>`;
+
+    const row = document.createElement('div');
+    row.className = 'tl-row';
+    row.innerHTML = `
+      ${leftHTML}
+      <div class="tl-center">
+        <div class="tl-center-year">${e.year}</div>
+        <div class="tl-center-dot ${dotClass}"></div>
+      </div>
+      ${rightHTML}
+    `;
+    container.prepend(row); // prepend so newest ends up at top
+  });
+
+  document.getElementById('home-view').style.display     = 'none';
+  document.getElementById('timeline-view').style.display = 'block';
+  window.scrollTo(0, 0);
+}
+
+function showHome() {
+  document.getElementById('home-view').style.display     = 'block';
+  document.getElementById('timeline-view').style.display = 'none';
+  window.scrollTo(0, 0);
+}
+
+// ── Modal ─────────────────────────────────────────────────
+let entryRows = [];
+
+function openModal() {
+  entryRows = [{ neg: '', year: '', pos: '' }, { neg: '', year: '', pos: '' }];
+  document.getElementById('f-title').value = '';
+  document.getElementById('f-desc').value  = '';
+  renderEntryRows();
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+function closeModalOutside(e) { if (e.target.id === 'modal') closeModal(); }
+
+function renderEntryRows() {
+  document.getElementById('entries-body').innerHTML = entryRows.map((r, i) => `
+    <tr>
+      <td class="td-neg"><input type="text" placeholder="Negative event…" value="${r.neg}" oninput="entryRows[${i}].neg=this.value" /></td>
+      <td class="td-year"><input type="text" placeholder="Year" value="${r.year}" oninput="entryRows[${i}].year=this.value" /></td>
+      <td><input type="text" placeholder="Positive event…" value="${r.pos}" oninput="entryRows[${i}].pos=this.value" /></td>
+      <td class="td-del"><button onclick="removeEntryRow(${i})">✕</button></td>
+    </tr>
+  `).join('');
+}
+
+function addEntryRow() {
+  entryRows.push({ neg: '', year: '', pos: '' });
+  renderEntryRows();
+}
+function removeEntryRow(i) {
+  entryRows.splice(i, 1);
+  renderEntryRows();
+}
+
+function saveTimeline() {
+  const title = document.getElementById('f-title').value.trim();
+  const desc  = document.getElementById('f-desc').value.trim();
+  const tag   = document.getElementById('f-cat').value;
+  if (!title) { alert('Please add a title.'); return; }
+  const entries = entryRows
+    .filter(r => r.year && (r.neg || r.pos))
+    .map(r => ({ year: r.year, neg: r.neg, pos: r.pos }));
+  if (!entries.length) { alert('Add at least one event with a year.'); return; }
+  const id = Date.now();
+  timelines.unshift({ id, title, tag, desc: desc || 'Community timeline.', author: 'you', entries });
+  filtered = [...timelines];
+  renderCards(filtered);
+  closeModal();
+  openTimeline(id);
+}
+
+// ── Init ──────────────────────────────────────────────────
+renderCards(timelines);
+</script>
+</body>
+</html>
